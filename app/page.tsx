@@ -20,6 +20,23 @@ const css = `
 `;
 const emptyMeal = { name: "", calories: "", protein: "", carbs: "", fats: "" };
 
+const ICONS = {
+  today: "M3 11l9-8 9 8M5 10v10h14V10",
+  workouts: "M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12",
+  leaderboard: "M8 4h8v6a4 4 0 01-8 0V4zM8 6H4a4 4 0 004 4M16 6h4a4 4 0 01-4 4M12 14v6M8 20h8",
+  nutrition: "M12 8c-6-4-10 2-7 8 2 5 5 5 7 3 2 2 5 2 7-3 3-6-1-12-7-8zM12 8c0-3 1-5 4-5",
+  flame: "M12 3c1 5 7 6 6 12a6 6 0 01-12 0c0-3 2-4 3-6 0 2 1 3 2 3 2-3 1-6 1-9z",
+  bolt: "M13 2L4 14h7l-1 8 10-13h-7l0-7z",
+};
+
+function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof ICONS; className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
 function Progress({ value, target, color = "bg-black" }: { value: number; target: number; color?: string }) {
   return (
     <div className="h-3 w-full overflow-hidden rounded-full bg-neutral-200">
@@ -195,8 +212,8 @@ export default function Page() {
     <div className="qb min-h-screen bg-[#dde1e6] text-black">
       <style>{css}</style>
       {gain > 0 && (
-        <div key={xp} role="status" className="pointer-events-none fixed inset-x-0 bottom-8 z-30 flex justify-center">
-          <span className="pop rounded-full bg-black px-6 py-3 text-lg font-black text-white shadow-2xl">+{gain} XP ⚡</span>
+        <div key={xp} role="status" className="pointer-events-none fixed inset-x-0 bottom-24 z-30 flex justify-center">
+          <span className="pop rounded-full bg-black px-6 py-3 text-lg font-black text-white shadow-2xl">+{gain} XP</span>
         </div>
       )}
       <div className="mx-auto min-h-screen max-w-5xl border-x border-neutral-300 bg-[#eceef1]">
@@ -206,23 +223,11 @@ export default function Page() {
             <p className="text-xs tracking-widest text-neutral-600">BUILD YOUR STANDARD</p>
           </div>
           <div className="flex gap-2">
-            <span className="rounded-full bg-neutral-100 px-3 py-2 text-xs font-bold text-black">🔥 {streak}d</span>
-            <span className="rounded-full bg-neutral-100 px-3 py-2 text-xs font-bold text-black">⚡ <span key={xp} className="pop inline-block">{xp}</span> XP</span>
+            <span className="rounded-full bg-neutral-100 px-3 py-2 text-xs font-bold text-black"><Icon name="flame" className="mr-1 inline h-4 w-4" />{streak}d</span>
+            <span className="rounded-full bg-neutral-100 px-3 py-2 text-xs font-bold text-black"><Icon name="bolt" className="mr-1 inline h-4 w-4" /><span key={xp} className="pop inline-block">{xp}</span> XP</span>
           </div>
         </header>
 
-        <nav className="relative grid grid-cols-4 gap-1 border-b border-neutral-300 bg-white p-2">
-          <span
-            aria-hidden="true"
-            className="absolute bottom-2 left-2 top-2 rounded-xl bg-black transition-transform duration-300 ease-out"
-            style={{ width: "calc((100% - 1.75rem) / 4)", transform: `translateX(calc(${tabs.indexOf(tab)} * (100% + 0.25rem)))` }}
-          />
-          {([["today", "🏠 Today"], ["workouts", "🏋 Workouts"], ["leaderboard", "🏆 Ranks"], ["nutrition", "🥗 Nutrition"]] as const).map(([id, label]) => (
-            <button key={id} onClick={() => setTab(id)} className={`relative rounded-xl p-3 text-xs font-bold transition-colors ${tab === id ? "text-white" : "text-neutral-600"}`}>
-              {label}
-            </button>
-          ))}
-        </nav>
 
         <main ref={mainRef} className="overflow-x-clip space-y-5 p-4 sm:p-6">
           {tab === "today" && (
@@ -235,36 +240,17 @@ export default function Page() {
                 <div className="mt-4 h-3 overflow-hidden rounded-full bg-neutral-700">
                   <div className="h-full rounded-full bg-white transition-all duration-700" style={{ width: `${xp % 100}%` }} />
                 </div>
+                <button onClick={() => setTab("workouts")} className="mt-5 w-full rounded-xl bg-white p-4 text-lg font-black text-black">
+                  {session ? "Resume workout" : "Start workout"}
+                </button>
+                <p className="mt-3 text-center text-sm text-neutral-300">
+                  {lastWorkout === new Date().toDateString() ? "Workout done today" : `${streak} day streak`}
+                </p>
               </section>
-              <section className="rounded-3xl border border-neutral-300 bg-white p-6">
-                <p className={eyebrow}>YOUR DAILY MISSION</p>
-                <h2 className="mt-3 text-3xl font-black">Show up. Get better.</h2>
-                <p className="mt-2 text-sm text-neutral-600">Every day is another opportunity to improve.</p>
-                <div className="my-3 flex justify-between">
-                  <span className="text-sm text-neutral-600">Daily progress</span>
-                  <span className="font-black text-black">{habits.length ? Math.round((completedHabits / habits.length) * 100) : 0}%</span>
-                </div>
-                <Progress value={completedHabits} target={habits.length || 1} />
-              </section>
-
-              <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {[
-                  ["TOTAL XP", xp, "⚡"],
-                  ["STREAK", `${streak} days`, "🔥"],
-                  ["HABITS", `${completedHabits}/${habits.length}`, "✅"],
-                  ["WORKOUT", lastWorkout === new Date().toDateString() ? "Done" : "To do", "🏋"],
-                ].map(([label, value, icon]) => (
-                  <div key={String(label)} className={box}>
-                    <p className="text-xs text-neutral-600">{label}</p>
-                    <p className="mt-2 text-xl font-black">{value}</p>
-                    <p className="mt-1">{icon}</p>
-                  </div>
-                ))}
-              </section>
-
               <section className={box}>
                 <h2 className="text-xl font-black">Daily habits</h2>
-                <p className="mb-4 text-xs text-neutral-600">Complete your habits and earn XP.</p>
+                <p className="mb-3 mt-1 text-sm text-neutral-600">{completedHabits} of {habits.length} done</p>
+                <div className="mb-4"><Progress value={completedHabits} target={habits.length || 1} /></div>
                 <div className="space-y-2">
                   {habits.map((habit) => (
                     <button key={habit.id} onClick={() => toggleHabit(habit.id)} className={`flex w-full items-center justify-between rounded-xl border p-4 text-left ${habit.done ? "border-black bg-neutral-100" : "border-neutral-300 bg-neutral-100"}`}>
@@ -293,7 +279,7 @@ export default function Page() {
             <>
               <section>
                 <p className={eyebrow}>COMPETE WITH OTHERS</p>
-                <h2 className="mt-2 text-3xl font-black">Leaderboard 🏆</h2>
+                <h2 className="mt-2 text-3xl font-black">Leaderboard</h2>
               </section>
               <section className="rounded-2xl border border-neutral-300 bg-neutral-100 p-5">
                 <p className="text-xs text-black">YOUR TOTAL XP</p>
@@ -321,7 +307,7 @@ export default function Page() {
                   <p className={eyebrow}>NUTRITION TRACKER</p>
                   <h2 className="mt-2 text-3xl font-black">Fuel your progress.</h2>
                 </div>
-                <button onClick={() => setPremium(!premium)} className="rounded-xl border border-black bg-white p-3 text-xs font-bold text-black">★ PREMIUM</button>
+                <button onClick={() => setPremium(!premium)} className="rounded-xl border border-black bg-white p-3 text-xs font-bold text-black">PREMIUM</button>
               </section>
 
               <section className="grid grid-cols-2 gap-3">
@@ -353,7 +339,7 @@ export default function Page() {
 
               {premium && (
                 <section className="rounded-2xl border border-black bg-white p-5">
-                  <h3 className="text-xl font-black text-black">★ QUIETBUILD PREMIUM</h3>
+                  <h3 className="text-xl font-black text-black">QUIETBUILD PREMIUM</h3>
                   <p className="mt-2 text-sm text-neutral-600">Premium preview:</p>
                   <ul className="mt-3 space-y-2 text-sm">
                     {["Advanced macro tracking", "Personal nutrition targets", "Meal planning", "Food diary", "Nutrition progress reports"].map((item) => <li key={item}>✓ {item}</li>)}
@@ -398,7 +384,20 @@ export default function Page() {
           )}
         </main>
 
-        <footer className="border-t border-neutral-300 p-5 text-center text-xs tracking-widest text-neutral-600">QUIETBUILD · BUILD YOUR STANDARD</footer>
+        <footer className="border-t border-neutral-300 px-5 pb-28 pt-5 text-center text-xs tracking-widest text-neutral-600">QUIETBUILD · BUILD YOUR STANDARD</footer>
+        <nav className="fixed inset-x-0 bottom-0 z-20 mx-auto grid max-w-5xl grid-cols-4 gap-1 border-t border-neutral-300 bg-white p-2">
+          <span
+            aria-hidden="true"
+            className="absolute bottom-2 left-2 top-2 rounded-xl bg-black transition-transform duration-300 ease-out"
+            style={{ width: "calc((100% - 1.75rem) / 4)", transform: `translateX(calc(${tabs.indexOf(tab)} * (100% + 0.25rem)))` }}
+          />
+          {([["today", "Today"], ["workouts", "Workouts"], ["leaderboard", "Ranks"], ["nutrition", "Nutrition"]] as const).map(([id, label]) => (
+            <button key={id} onClick={() => setTab(id)} className={`relative flex flex-col items-center gap-1 rounded-xl py-2 text-xs font-bold transition-colors ${tab === id ? "text-white" : "text-neutral-600"}`}>
+              <Icon name={id} />
+              {label}
+            </button>
+          ))}
+        </nav>
       </div>
     </div>
   );
@@ -558,7 +557,7 @@ function WorkoutBuilder({ routines, setRoutines, session, setSession, onFinish }
             <section key={m.id} className={`${card} space-y-2`}>
               <p className="font-black">{m.name}</p>
               {m.logged.map((s, i) => (
-                <p key={i} className="pop rounded-lg bg-neutral-100 p-2 text-xs font-bold">✓ Set {i + 1}: {s.weight}kg × {s.reps}{bestOf(m) > 0 && s.weight > bestOf(m) && " 🏆 New best"}</p>
+                <p key={i} className="pop rounded-lg bg-neutral-100 p-2 text-xs font-bold">✓ Set {i + 1}: {s.weight}kg × {s.reps}{bestOf(m) > 0 && s.weight > bestOf(m) && " New best"}</p>
               ))}
               {set < m.sets && (
                 <>
@@ -639,9 +638,9 @@ function WorkoutBuilder({ routines, setRoutines, session, setSession, onFinish }
 
       {summary && (
         <div role="status" className="pop rounded-3xl bg-black p-6 text-white">
-          <p className="text-2xl font-black">Workout complete 💪</p>
+          <p className="text-2xl font-black">Workout complete</p>
           <p className="mt-2 text-sm">{summary.sets} sets, {summary.volume.toLocaleString()} kg lifted in total</p>
-          {summary.bests.length > 0 && <p className="mt-2 text-sm font-bold">🏆 New best: {summary.bests.join(", ")}</p>}
+          {summary.bests.length > 0 && <p className="mt-2 text-sm font-bold">New best: {summary.bests.join(", ")}</p>}
           <button onClick={() => setSummary(null)} className="mt-3 text-xs underline">Close</button>
         </div>
       )}
