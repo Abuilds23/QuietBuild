@@ -476,9 +476,9 @@ function WorkoutBuilder({ routines, setRoutines, session, setSession, onFinish }
       setLeft(seconds);
       if (seconds > 0) return;
       setEndsAt(null);
-      navigator.vibrate?.([300, 150, 300]);
+      if (localStorage.getItem("QB_VIBRATE") !== "off") navigator.vibrate?.([300, 150, 300]);
       const ctx = audio.current;
-      if (!ctx) return;
+      if (!ctx || localStorage.getItem("QB_SOUND") === "off") return;
       [0, 0.35, 0.7].forEach((delay) => {
         const beep = ctx.createOscillator();
         beep.frequency.value = 880;
