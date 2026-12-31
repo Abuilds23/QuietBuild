@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction, type FormEvent } from "react";
+import Leaderboard from "./Leaderboard";
 
 type Habit = { id: number; name: string; xp: number; done: boolean };
 type Meal = { id: number; name: string; calories: number; protein: number; carbs: number; fats: number };
@@ -47,12 +48,12 @@ function Progress({ value, target, color = "bg-black" }: { value: number; target
 
 export default function Page() {
   const [tab, setTab] = useState<Tab>("today");
-  const [xp, setXp] = useState(40);
-  const [streak, setStreak] = useState(3);
+  const [xp, setXp] = useState(0);
+  const [streak, setStreak] = useState(0);
   const [habits, setHabits] = useState<Habit[]>([
     { id: 1, name: "Hit protein goal", xp: 30, done: false },
-    { id: 2, name: "10,000 steps", xp: 25, done: true },
-    { id: 3, name: "Drink 3L water", xp: 15, done: true },
+    { id: 2, name: "10,000 steps", xp: 25, done: false },
+    { id: 3, name: "Drink 3L water", xp: 15, done: false },
     { id: 4, name: "Take creatine", xp: 10, done: false },
     { id: 5, name: "Get 8 hours sleep", xp: 20, done: false },
   ]);
@@ -62,6 +63,7 @@ export default function Page() {
   const [newHabit, setNewHabit] = useState("");
   const [form, setForm] = useState(emptyMeal);
   const [lastWorkout, setLastWorkout] = useState("");
+  const [history, setHistory] = useState<{ day: string; volume: number }[]>([]);
   const [premium, setPremium] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
@@ -138,8 +140,8 @@ export default function Page() {
       const saved = localStorage.getItem("QUIETBUILD");
       if (saved) {
         const data = JSON.parse(saved);
-        setXp(data.xp ?? 40);
-        setStreak(data.streak ?? 3);
+        setXp(data.xp ?? 0);
+        setStreak(data.streak ?? 0);
         // Ticks and meals start fresh each day
         const newDay = data.day && data.day !== new Date().toDateString();
         setHabits((data.habits ?? []).map((h: Habit) => (newDay ? { ...h, done: false } : h)));
@@ -147,6 +149,7 @@ export default function Page() {
         setSession(data.session ?? null);
         setMeals(newDay ? [] : data.meals ?? []);
         setLastWorkout(data.lastWorkout ?? "");
+        setHistory(data.history ?? []);
       }
     } catch {
       console.log("Could not load saved progress");
@@ -156,9 +159,9 @@ export default function Page() {
 
   useEffect(() => {
     if (loaded) {
-      localStorage.setItem("QUIETBUILD", JSON.stringify({ xp, streak, habits, routines, session, meals, lastWorkout, day: new Date().toDateString() }));
+      localStorage.setItem("QUIETBUILD", JSON.stringify({ xp, streak, habits, routines, session, meals, lastWorkout, history, day: new Date().toDateString() }));
     }
-  }, [xp, streak, habits, routines, session, meals, lastWorkout, loaded]);
+  }, [xp, streak, habits, routines, session, meals, lastWorkout, history, loaded]);
 
   function toggleHabit(id: number) {
     const habit = habits.find((h) => h.id === id);
@@ -174,13 +177,26 @@ export default function Page() {
     setNewHabit("");
   }
 
-  function finishWorkout() {
+  // Rest days are fine: the streak ends after more than 3 days without a workout
+  const streakAlive = lastWorkout !== "" && Date.now() - new Date(lastWorkout).getTime() < 4 * 86400000;
+  const liveStreak = streakAlive ? streak : 0;
+
+  function finishWorkout(volume: number) {
     const today = new Date().toDateString();
+    setHistory((old) => [...old, { day: today, volume }].slice(-30));
     if (lastWorkout === today) return; // XP and streak count once a day
     setXp((old) => old + 100);
-    setStreak((old) => old + 1);
+    setStreak(liveStreak + 1);
     setLastWorkout(today);
   }
+
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date();
+    date.setDate(date.getDate() - ((date.getDay() + 6) % 7) + i);
+    return { letter: "MTWTFSS"[i], trained: history.some((h) => h.day === date.toDateString()) };
+  });
+  const recent = history.slice(-7);
+  const biggest = Math.max(1, ...recent.map((h) => h.volume));
 
   function addMeal(e: FormEvent) {
     e.preventDefault();
@@ -200,14 +216,6 @@ export default function Page() {
   const completedHabits = habits.filter((h) => h.done).length;
   const total = (key: "calories" | "protein" | "carbs" | "fats") => meals.reduce((sum, m) => sum + m[key], 0);
 
-  const leaderboard = [
-    { name: "Marcus_Lifts", xp: 620 },
-    { name: "Sam_Gains", xp: 490 },
-    { name: "Liam_UK", xp: 350 },
-    { name: "You (QUIETBUILD)", xp },
-    { name: "Toby_Gym", xp: 225 },
-  ].sort((a, b) => b.xp - a.xp);
-
   return (
     <div className="qb min-h-screen bg-[#dde1e6] text-black">
       <style>{css}</style>
@@ -223,7 +231,7 @@ export default function Page() {
             <p className="text-xs tracking-widest text-neutral-600">BUILD YOUR STANDARD</p>
           </div>
           <div className="flex gap-2">
-            <span className="rounded-full bg-neutral-100 px-3 py-2 text-xs font-bold text-black"><Icon name="flame" className="mr-1 inline h-4 w-4" />{streak}d</span>
+            <span className="rounded-full bg-neutral-100 px-3 py-2 text-xs font-bold text-black"><Icon name="flame" className="mr-1 inline h-4 w-4" />{liveStreak}d</span>
             <span className="rounded-full bg-neutral-100 px-3 py-2 text-xs font-bold text-black"><Icon name="bolt" className="mr-1 inline h-4 w-4" /><span key={xp} className="pop inline-block">{xp}</span> XP</span>
           </div>
         </header>
@@ -244,9 +252,38 @@ export default function Page() {
                   {session ? "Resume workout" : "Start workout"}
                 </button>
                 <p className="mt-3 text-center text-sm text-neutral-300">
-                  {lastWorkout === new Date().toDateString() ? "Workout done today" : `${streak} day streak`}
+                  {lastWorkout === new Date().toDateString() ? "Workout done today" : `${liveStreak} day workout streak`}
                 </p>
               </section>
+              <section className={box}>
+                <h2 className="text-xl font-black">This week</h2>
+                <div className="mt-3 flex justify-between">
+                  {week.map((d, i) => (
+                    <div key={i} className="flex flex-col items-center gap-1 text-xs font-bold">
+                      <span aria-label={d.trained ? "Trained" : "No workout"} className={`flex h-9 w-9 items-center justify-center rounded-full ${d.trained ? "pop bg-black text-white" : "bg-neutral-200"}`}>{d.trained ? "✓" : ""}</span>
+                      {d.letter}
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className={box}>
+                <h2 className="text-xl font-black">Your progress</h2>
+                <p className="text-xs text-neutral-600">Total kg lifted in your last 7 workouts</p>
+                {recent.length === 0 ? (
+                  <p className="mt-4 text-sm">Finish a workout to start your chart.</p>
+                ) : (
+                  <div className="mt-4 flex h-36 items-end gap-2">
+                    {recent.map((h, i) => (
+                      <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                        <span className="text-[10px] font-bold">{h.volume.toLocaleString()}</span>
+                        <div className="w-full rounded-t-lg bg-black transition-all duration-700" style={{ height: `${(h.volume / biggest) * 80}%`, minHeight: 4 }} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
               <section className={box}>
                 <h2 className="text-xl font-black">Daily habits</h2>
                 <p className="mb-3 mt-1 text-sm text-neutral-600">{completedHabits} of {habits.length} done</p>
@@ -275,30 +312,7 @@ export default function Page() {
             <WorkoutBuilder routines={routines} setRoutines={setRoutines} session={session} setSession={setSession} onFinish={finishWorkout} />
           </div>
 
-          {tab === "leaderboard" && (
-            <>
-              <section>
-                <p className={eyebrow}>COMPETE WITH OTHERS</p>
-                <h2 className="mt-2 text-3xl font-black">Leaderboard</h2>
-              </section>
-              <section className="rounded-2xl border border-neutral-300 bg-neutral-100 p-5">
-                <p className="text-xs text-black">YOUR TOTAL XP</p>
-                <p className="mt-2 text-4xl font-black">{xp} XP</p>
-              </section>
-              <section className="overflow-hidden rounded-2xl border border-neutral-300 bg-white">
-                {leaderboard.map((person, index) => (
-                  <div key={person.name} className={`flex items-center justify-between border-b border-neutral-300 p-4 ${person.name === "You (QUIETBUILD)" ? "bg-neutral-100" : ""}`}>
-                    <div className="flex items-center gap-3">
-                      <span className="text-xl font-black text-black">{index + 1}</span>
-                      <span className="font-bold">{person.name}</span>
-                    </div>
-                    <span className="font-black text-black">{person.xp} XP</span>
-                  </div>
-                ))}
-              </section>
-              <p className="text-xs text-neutral-600">Other leaderboard entries are demonstration accounts. Real community rankings will need user accounts and a database.</p>
-            </>
-          )}
+          {tab === "leaderboard" && <Leaderboard />}
 
           {tab === "nutrition" && (
             <>
@@ -437,7 +451,7 @@ type Props = {
   setRoutines: Dispatch<SetStateAction<Routine[]>>;
   session: Session | null;
   setSession: Dispatch<SetStateAction<Session | null>>;
-  onFinish: () => void;
+  onFinish: (volume: number) => void;
 };
 
 function WorkoutBuilder({ routines, setRoutines, session, setSession, onFinish }: Props) {
@@ -527,7 +541,7 @@ function WorkoutBuilder({ routines, setRoutines, session, setSession, onFinish }
           return done?.logged.length ? { ...m, last: done.logged, best: Math.max(bestOf(m), ...done.logged.map((x) => x.weight)) } : m;
         }),
       }));
-      onFinish();
+      onFinish(all.reduce((sum, x) => sum + x.weight * x.reps, 0));
     }
     setSession(null);
     setEndsAt(null);
