@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -18,6 +18,31 @@ export default function Settings({ onTour }: { onTour: () => void }) {
   const [vibrate, setVibrate] = useState(true);
   const [message, setMessage] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
+
+  // A short click and buzz on every button, following the switches below
+  useEffect(() => {
+    let ctx: AudioContext | null = null;
+    function tap(e: MouseEvent) {
+      if (!(e.target as Element).closest("button")) return;
+      if (localStorage.getItem("QB_VIBRATE") !== "off") navigator.vibrate?.(15);
+      if (localStorage.getItem("QB_SOUND") === "off") return;
+      ctx ??= new AudioContext();
+      ctx.resume();
+      const tone = ctx.createOscillator();
+      const volume = ctx.createGain();
+      tone.frequency.value = 600;
+      volume.gain.setValueAtTime(0.12, ctx.currentTime);
+      volume.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+      tone.connect(volume).connect(ctx.destination);
+      tone.start();
+      tone.stop(ctx.currentTime + 0.05);
+    }
+    document.addEventListener("click", tap, true);
+    return () => {
+      document.removeEventListener("click", tap, true);
+      ctx?.close();
+    };
+  }, []);
 
   async function show() {
     setOpen(true);
@@ -102,7 +127,7 @@ export default function Settings({ onTour }: { onTour: () => void }) {
             )}
             {message && <p role="status" className="text-sm font-bold">{message}</p>}
 
-            <p className="pt-3 text-sm font-bold">Rest timer</p>
+            <p className="pt-3 text-sm font-bold">Sound and vibration</p>
             <button onClick={() => toggle("QB_SOUND", !sound, setSound)} className={row}>Sound: {sound ? "On" : "Off"}</button>
             <button onClick={() => toggle("QB_VIBRATE", !vibrate, setVibrate)} className={row}>Vibration: {vibrate ? "On" : "Off"}</button>
 
