@@ -129,3 +129,12 @@ export default function Settings({ onTour }: { onTour: () => void }) {
 
             <p className="pt-3 text-sm font-bold">App</p>
             <button onClick={() => { setOpen(false); onTour(); }} className={row}>Replay tutorial</button>
+            <button onClick={() => { if (!confirmClear) return setConfirmClear(true); localStorage.removeItem("QUIETBUILD"); window.location.reload(); }} className={`${row} text-red-600`}>
+              {confirmClear ? "Tap again to erase workouts, habits and meals" : "Reset data on this device"}
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
