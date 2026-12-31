@@ -23,8 +23,8 @@ export default function Settings({ onTour }: { onTour: () => void }) {
   useEffect(() => {
     let ctx: AudioContext | null = null;
     function tap(e: MouseEvent) {
+           if (localStorage.getItem("QB_VIBRATE") !== "off") navigator.vibrate?.(30);
       if (!(e.target as Element).closest("button")) return;
-      if (localStorage.getItem("QB_VIBRATE") !== "off") navigator.vibrate?.(15);
       if (localStorage.getItem("QB_SOUND") === "off") return;
       ctx ??= new AudioContext();
       ctx.resume();
