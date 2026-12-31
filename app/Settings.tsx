@@ -30,12 +30,12 @@ export default function Settings({ onTour }: { onTour: () => void }) {
       ctx.resume();
       const tone = ctx.createOscillator();
       const volume = ctx.createGain();
-      tone.frequency.value = 600;
-      volume.gain.setValueAtTime(0.12, ctx.currentTime);
-      volume.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+           tone.frequency.value = 900;
+      volume.gain.setValueAtTime(0.5, ctx.currentTime);
+      volume.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
       tone.connect(volume).connect(ctx.destination);
       tone.start();
-      tone.stop(ctx.currentTime + 0.05);
+      tone.stop(ctx.currentTime + 0.08);
     }
     document.addEventListener("click", tap, true);
     return () => {
