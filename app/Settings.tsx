@@ -15,22 +15,20 @@ export default function Settings({ onTour }: { onTour: () => void }) {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [sound, setSound] = useState(true);
-  const [vibrate, setVibrate] = useState(true);
   const [message, setMessage] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
 
-  // A short click and buzz on every button, following the switches below
+  // A short click on every button, following the switch below
   useEffect(() => {
     let ctx: AudioContext | null = null;
     function tap(e: MouseEvent) {
-           if (localStorage.getItem("QB_VIBRATE") !== "off") navigator.vibrate?.(30);
       if (!(e.target as Element).closest("button")) return;
       if (localStorage.getItem("QB_SOUND") === "off") return;
       ctx ??= new AudioContext();
       ctx.resume();
       const tone = ctx.createOscillator();
       const volume = ctx.createGain();
-           tone.frequency.value = 900;
+      tone.frequency.value = 900;
       volume.gain.setValueAtTime(0.5, ctx.currentTime);
       volume.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
       tone.connect(volume).connect(ctx.destination);
@@ -50,7 +48,6 @@ export default function Settings({ onTour }: { onTour: () => void }) {
     setConfirmClear(false);
     setName(localStorage.getItem("QB_NAME") ?? "");
     setSound(localStorage.getItem("QB_SOUND") !== "off");
-    setVibrate(localStorage.getItem("QB_VIBRATE") !== "off");
     const saved = localStorage.getItem("QB_AUTH");
     if (!saved) return setAccount("Not signed in");
     try {
@@ -127,18 +124,8 @@ export default function Settings({ onTour }: { onTour: () => void }) {
             )}
             {message && <p role="status" className="text-sm font-bold">{message}</p>}
 
-            <p className="pt-3 text-sm font-bold">Sound and vibration</p>
+            <p className="pt-3 text-sm font-bold">Sound</p>
             <button onClick={() => toggle("QB_SOUND", !sound, setSound)} className={row}>Sound: {sound ? "On" : "Off"}</button>
-            <button onClick={() => toggle("QB_VIBRATE", !vibrate, setVibrate)} className={row}>Vibration: {vibrate ? "On" : "Off"}</button>
 
             <p className="pt-3 text-sm font-bold">App</p>
             <button onClick={() => { setOpen(false); onTour(); }} className={row}>Replay tutorial</button>
-            <button onClick={() => { if (!confirmClear) return setConfirmClear(true); localStorage.removeItem("QUIETBUILD"); window.location.reload(); }} className={`${row} text-red-600`}>
-              {confirmClear ? "Tap again to erase workouts, habits and meals" : "Reset data on this device"}
-            </button>
-          </div>
-        </div>
-      )}
-    </>
-  );
-}
