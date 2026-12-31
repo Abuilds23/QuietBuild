@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import Welcome from "./Welcome";
 
 export const metadata: Metadata = {
   title: "QUIETBUILD FIT",
@@ -12,7 +13,9 @@ export const viewport: Viewport = { themeColor: "#ffffff" };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-GB">
-      <body>{children}</body>
+      <body>
+        <Welcome>{children}</Welcome>
+      </body>
     </html>
   );
 }
