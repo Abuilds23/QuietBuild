@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Settings from "./Settings";
 
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -12,7 +13,7 @@ const STEPS = [
   { title: "Build a routine", sample: ["Leg day", "+ Squat", "3 sets, 90s rest"], points: ["In Workouts, name a routine and tap Create routine.", "Search for an exercise, or add your own.", "Set the sets and rest time. Tap Edit to rename or change it later."] },
   { title: "Log your workout", sample: ["60 kg × 8 reps", "Rest 1:30"], points: ["Tap Start, then enter weight and reps and tap Log set.", "The rest timer starts by itself. Skip it whenever you like.", "Use + Add set for extra sets, then tap Finish workout."] },
   { title: "Beat your best", sample: ["✓ 65 kg × 8  New best"], points: ["Last time's numbers appear above the boxes.", "Lift heavier than before to earn a New best.", "Your first finished workout of the day gives 100 XP and adds to your streak."] },
-  { title: "Food and ranks", sample: ["Protein 40 / 180g", "1. Marcus_Lifts"], points: ["In Nutrition, add meals to total calories and macros. Each earns 15 XP.", "Ranks compares your XP with demo accounts for now.", "Replay this guide any time with the ? button."] },
+  { title: "Food and ranks", sample: ["Protein 40 / 180g", "1. 12,400 steps"], points: ["In Nutrition, add meals to total calories and macros. Each earns 15 XP.", "In Ranks, enter your daily steps to compete with others.", "Replay this guide any time from Settings."] },
 ];
 
 const input = "w-full rounded-xl border border-neutral-300 bg-white p-4 text-base text-black";
@@ -62,6 +63,7 @@ export default function Welcome({ children }: { children: React.ReactNode }) {
       if (!res.ok) throw new Error(data.msg || data.error_description || "That didn't work. Try again.");
       setPassword("");
       if (data.access_token) {
+        localStorage.setItem("QB_AUTH", data.refresh_token);
         if (signUp) startTour();
         else finish();
       } else {
@@ -83,7 +85,7 @@ export default function Welcome({ children }: { children: React.ReactNode }) {
       {seen && children}
 
       {stage === "app" && (
-        <button onClick={startTour} aria-label="How it works" className="fixed bottom-24 right-4 z-30 h-11 w-11 rounded-full border border-neutral-300 bg-white text-lg font-black text-black shadow-lg">?</button>
+        <Settings onTour={startTour} />
       )}
 
       {stage === "auth" && (
